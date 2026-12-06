@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grammarino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus+SC&family=Mulish:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Design plan: a moonlit grimoire. Deep twilight indigo, pale gold ink, quiet spell-teal. Board on the left, party ledger on the right. */
+:root{
+  --bg:#12162a; --panel:#1b2140; --panel2:#232a52; --ink:#e9ecff; --muted:#a0a8d4; --gold:#ebd48c; --teal:#7fe0d0; --line:#343c6e; --bad:#ff7d7d; --good:#8fe3a6;
+  --display:'Marcellus SC','Cinzel','Georgia',serif; --body:'Mulish','Segoe UI',system-ui,sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
+  background-image:radial-gradient(circle at 18% 8%,#2a2f66 0,transparent 38%),radial-gradient(circle at 88% 4%,#3a2a5c 0,transparent 30%);background-attachment:fixed}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;letter-spacing:.04em;text-wrap:balance}
+
+.tw{animation:tw 3.6s ease-in-out infinite}@keyframes tw{50%{opacity:.2}}
+.ff{animation:ff 5s ease-in-out infinite;filter:drop-shadow(0 0 3px #d8fff4)}@keyframes ff{0%,100%{opacity:.15;transform:translateY(0)}50%{opacity:1;transform:translateY(-6px)}}
+.em{animation:em 4.5s ease-in infinite;filter:drop-shadow(0 0 3px #ff9a3a)}@keyframes em{0%{opacity:0;transform:translateY(8px)}30%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
+.art{height:112px;position:relative;overflow:hidden;border-radius:18px 18px 0 0}
+.art svg{display:block;width:100%;height:100%}
+.art.dragonart{height:170px;display:grid;place-items:center;background:radial-gradient(circle at 50% 58%,#5a3592 0,#1b2140 72%)}
+.art.dragonart svg{width:auto;height:158px}
+.banner{position:relative;height:150px;border-radius:12px;overflow:hidden;margin-bottom:12px;border:1px solid rgba(255,255,255,.12)}
+.banner svg{display:block;width:100%;height:100%}
+.btxt{position:absolute;left:0;right:0;bottom:0;padding:30px 16px 10px;background:linear-gradient(transparent,rgba(8,10,28,.88));display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.btxt h2{font-size:23px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.btxt span:last-child{font-size:13px;color:#cfd4f5}
+.hero{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line);min-height:360px;display:flex}
+.herobg{position:absolute;inset:0}.herobg svg{display:block;width:100%;height:100%}
+.herotxt{position:relative;width:100%;padding:34px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(90deg,rgba(9,11,34,.82) 0,rgba(9,11,34,.5) 55%,transparent 100%)}
+.hero h1{text-shadow:0 3px 18px rgba(0,0,0,.6)}.hero p{color:#d3d8f7;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.tile{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(8,10,30,.62));box-shadow:inset 0 0 12px color-mix(in srgb,var(--c) 22%,transparent)}
+.tile.kB,.tile.kP,.tile.kF{box-shadow:inset 0 0 14px color-mix(in srgb,var(--c) 45%,transparent),0 0 10px color-mix(in srgb,var(--c) 25%,transparent)}
+.layer{box-shadow:0 10px 30px rgba(0,0,0,.35)}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-family:var(--display);font-size:26px;letter-spacing:.08em;color:var(--gold)}
+.brand small{font-family:var(--body);font-size:13px;color:var(--muted);letter-spacing:0;margin-left:10px}
+.topbtns{display:flex;gap:8px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-weight:600;transition:transform .12s,background .12s}
+.btn:hover{background:#2d3566;transform:translateY(-1px)}
+.btn.main{background:var(--gold);color:#2a2410;border-color:var(--gold);font-weight:800}
+.btn.main:hover{background:#f5e1a0}
+.btn.ghost{background:transparent}
+.btn[disabled]{opacity:.45;cursor:default;transform:none}
+</style>
+<header class="top">
+  <div class="brand">Grammarino<small>the dragon who judges your pizza</small></div>
+  <div class="topbtns"><button class="btn ghost" id="rulesBtn">Rules</button><button class="btn ghost" id="restartBtn" hidden>New game</button></div>
+</header>
+
+<style>
+#setup{max-width:880px;margin:0 auto;padding:36px 20px 60px;display:grid;gap:30px}
+.hero h1{font-size:clamp(40px,8vw,78px);line-height:1.02;color:var(--ink)}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero p{max-width:56ch;color:var(--muted);font-size:18px;margin:14px 0 0}
+.setbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;gap:18px}
+.setbox h2{font-size:20px;color:var(--gold)}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper b{font-family:var(--display);font-size:32px;min-width:44px;text-align:center}
+.stepper .btn{width:42px;height:42px;padding:0;font-size:22px}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.nm{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.nm input{flex:1;min-width:0;background:transparent;border:0;color:var(--ink);font:inherit;padding:4px}
+.lens{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.len{text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+.len b{display:block;font-family:var(--display);font-size:18px}
+.len span{color:var(--muted);font-size:14px}
+.len[aria-pressed="true"]{border-color:var(--gold);background:#2b2f5e}
+.pawn{--c:#fff;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);color:#161a30;font:800 11px/1 var(--body);flex:none;border:2px solid #0e1224}
+</style>
+<main id="setup"></main>
+
+<style>
+#setup[hidden],#game[hidden]{display:none!important}
+#game{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;padding:20px;max-width:1280px;margin:0 auto;align-items:start}
+@media (max-width:900px){#game{grid-template-columns:1fr}#side{order:-1;position:static!important}}
+#board{display:grid;gap:18px}
+.layer{border-radius:16px;border:1px solid var(--line);padding:16px;position:relative;overflow:hidden}
+.layer[data-l="0"]{background:linear-gradient(160deg,#17404a,#1b2c4e)}
+.layer[data-l="1"]{background:linear-gradient(160deg,#2b2050,#191636)}
+.layer[data-l="2"]{background:linear-gradient(160deg,#4d2033,#26142a)}
+.lhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.lhead h2{font-size:21px}
+.lhead span{font-size:13px;color:var(--muted)}
+.lvl{font-weight:800;color:#15192e;background:var(--gold);padding:1px 9px;border-radius:99px;font-size:12px;margin-right:8px;font-family:var(--body);letter-spacing:0}
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.tile{--c:#cfd8ff;position:relative;aspect-ratio:1;border-radius:10px;background:rgba(10,13,32,.55);border:2px solid color-mix(in srgb,var(--c) 55%,transparent);display:grid;place-items:center;font-size:clamp(14px,2.4vw,22px);color:var(--c)}
+.tile.gate{border-style:dashed;font-size:12px;text-align:center;line-height:1.1;color:var(--muted);border-color:var(--line)}
+.tile.cur{box-shadow:0 0 0 3px var(--gold),0 0 18px rgba(235,212,140,.55)}
+.tile .no{position:absolute;top:1px;left:4px;font-size:9px;color:var(--muted);opacity:.8}
+.pawns{position:absolute;left:2px;right:2px;bottom:2px;display:flex;flex-wrap:wrap;gap:1px;justify-content:center}
+.pawns .pawn{width:15px;height:15px;font-size:9px;border-width:1px}
+.pawns .pawn.on{outline:2px solid #fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.25)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);padding:2px 4px}
+.legend i{font-style:normal;margin-right:4px}
+</style>
+<style>
+#side{position:sticky;top:12px;display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel h3{font-size:15px;color:var(--gold);margin-bottom:10px;letter-spacing:.1em}
+#turn .who{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:26px;line-height:1.1}
+#turn .who .pawn{width:28px;height:28px;font-size:14px}
+#turn .meta{margin:10px 0;color:var(--muted);font-size:14px;display:grid;gap:4px}
+#turn .meta b{color:var(--ink)}
+.badge{display:inline-block;background:#3b3166;border:1px solid #6a58b5;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:600;color:#d9ccff}
+#turn .btn.main{width:100%;padding:13px;font-size:18px}
+.trow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;font-size:14px}
+.trow.cur{background:var(--panel2);outline:1px solid var(--gold)}
+.trow .nm2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.trow .st{color:var(--muted);font-size:12px;white-space:nowrap}
+.trow .inv{font-size:15px;letter-spacing:1px}
+#log ol{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:13px;color:var(--muted)}
+#log li b{color:var(--ink)}
+</style>
+<style>
+#overlay{position:fixed;inset:0;background:rgba(6,8,22,.72);display:grid;place-items:center;padding:16px;z-index:10;overflow:auto}
+#overlay[hidden]{display:none}
+.card{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--panel);border:1px solid var(--gold);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+.card.wide{width:min(720px,100%)}
+.band{--c:var(--gold);display:flex;justify-content:space-between;gap:10px;padding:10px 18px;background:color-mix(in srgb,var(--c) 22%,var(--panel));border-bottom:2px solid var(--c);font-family:var(--display);letter-spacing:.08em;font-size:15px;color:var(--c)}
+.band span:last-child{font-family:var(--body);font-size:12px;letter-spacing:0;color:var(--muted);align-self:center;text-align:right}
+.cbody{padding:20px 20px 8px;display:grid;gap:14px}
+.cfoot{padding:12px 20px 20px;display:flex;gap:10px;flex-wrap:wrap}
+.cfoot .btn{flex:1;min-width:130px}
+.q{font-size:21px;line-height:1.35;font-weight:600}
+.hint{color:var(--muted);font-size:14px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:12px 16px;font-size:18px;font-weight:600}
+.opt:hover:not([disabled]){border-color:var(--gold)}
+.opt.right{border-color:var(--good);background:#1f4a3a}
+.opt.wrong{border-color:var(--bad);background:#552a3a}
+.opt[disabled]{cursor:default}
+.big{font-family:var(--display);font-size:34px;color:var(--gold);line-height:1.1}
+.word{font-family:var(--display);font-size:38px;text-align:center;padding:20px;background:var(--panel2);border-radius:14px;color:var(--gold)}
+.timer{font-family:var(--display);font-size:44px;text-align:center;color:var(--teal)}
+.dice{display:flex;gap:16px;justify-content:center;padding:6px 0}
+.die{width:92px;height:92px;border-radius:20px;background:#f3ecd2;color:#2a2410;display:grid;place-items:center;font-family:var(--display);font-size:54px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
+.die.rolling{animation:shake .25s infinite}
+@keyframes shake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:13px}
+.chip.love{background:#1f4a3a;border-color:var(--good);color:#c9f7d6}
+.chip.hate{background:#552a3a;border-color:var(--bad);color:#ffd0d0}
+.ings{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ing{text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:4px}
+.ing .em{font-size:30px;line-height:1}
+.ing b{font-size:15px}
+.ing small{color:var(--muted)}
+.ing[aria-pressed="true"]{border-color:var(--gold);background:#2f3366}
+.ing.trash{border-style:dashed}
+.sum{width:100%;border-collapse:collapse;font-size:15px}
+.sum td{padding:5px 4px;border-bottom:1px solid var(--line)}
+.sum td:last-child{text-align:right;font-weight:800}
+.sum tr.tot td{font-size:18px;color:var(--gold);border-bottom:0}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+ol.rules{margin:0;padding-left:20px;display:grid;gap:8px}
+</style>
+<main id="game" hidden>
+  <section id="board" aria-label="Game board"></section>
+  <aside id="side">
+    <div class="panel" id="turn"></div>
+    <div class="panel"><h3>THE PARTIES</h3><div id="teams"></div></div>
+    <div class="panel" id="log"><h3>CHRONICLE</h3><ol></ol></div>
+  </aside>
+</main>
+<div id="overlay" hidden></div>
+
+<script>
+'use strict';
+/* ============ helpers ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const COLORS=['#ef6f6f','#f4a65f','#ecd567','#92d56d','#4fcaa7','#5fb8f0','#8294f2','#b783ea','#ee86c4','#d4dbe6'];
+
+/* ============ content ============ */
+const TYPES={
+  g:{name:'Grammar',glyph:'✎',color:'#7fb2ff',how:'Choose the correct word.'},
+  v:{name:'Vocabulary',glyph:'✦',color:'#f0cf6e',how:'Which word matches the meaning?'},
+  u:{name:'UK or US?',glyph:'⚑',color:'#ff8f8f',how:'British and American English.'},
+  s:{name:'Speak',glyph:'❝',color:'#86e0a3',how:'Talk for 30 seconds. Others judge.'},
+  a:{name:'Act it out',glyph:'☺',color:'#d29bff',how:'Mime or draw. No words! Others guess.'}
+};
+const SPECIAL={
+  S:{name:'Start',glyph:'⌂',color:'#cfd8ff'},
+  B:{name:'Basket: take 1 of 2 ingredients',glyph:'❖',color:'#ffb36b'},
+  F:{name:'Fate card',glyph:'✧',color:'#8ee6e6'},
+  P:{name:'Frozen Gate: shortcut to the dungeon',glyph:'◎',color:'#ffffff'},
+  T:{name:'Trap: answer to disarm it',glyph:'☠',color:'#ff6b6b'}
+};
+const LAYERS=[
+  {name:'Whispering Meadow',lvl:'A2',color:'#8fe3a6',sub:'Easy road. Beware the Frozen Gate.'},
+  {name:'Frostbitten Dungeon',lvl:'B1',color:'#b49bff',sub:'Many traps. Harder cards.'},
+  {name:"Grammarino's Lair",lvl:'B2',color:'#ff8fa8',sub:'The dragon waits at the end.'}
+];
+const LEN={short:[12,12,6],normal:[18,18,8],long:[24,24,10]};
+
+/* MC card: [question, correct, wrong, wrong] */
+const MC={
+g:[[
+ ['She ___ to school every day.','goes','go','going'],
+ ['There ___ two cats in the garden.','are','is','be'],
+ ['I ___ a sandwich now.','am eating','eat','eats'],
+ ['Yesterday we ___ to the cinema.','went','go','goed'],
+ ['My brother is ___ than me.','taller','tall','tallest'],
+ ['Do you have ___ milk?','any','some','an'],
+ ['They ___ football on Sundays.','play','plays','playing']
+],[
+ ['If it rains tomorrow, we ___ at home.','will stay','stay','would stay'],
+ ['I have lived here ___ 2019.','since','for','from'],
+ ['She asked me where I ___.','lived','do live','did lived'],
+ ['The cake ___ by my mum yesterday.','was made','made','is made'],
+ ['You ___ wear a helmet. It is the law.','must','might','can'],
+ ['I am not used to ___ up so early.','getting','get','got'],
+ ['He ___ a book when I called.','was reading','read','has read']
+],[
+ ['If I ___ the answer, I would tell you.','knew','know','had known'],
+ ['By next June, she ___ here for ten years.','will have worked','will work','works'],
+ ['Not only ___ late, but he also forgot the tickets.','was he','he was','he were'],
+ ["I'd rather you ___ so loudly.","didn't talk","don't talk","won't talk"],
+ ['She denied ___ the window.','breaking','to break','break'],
+ ['Had we left earlier, we ___ the train.','would have caught','would catch','will catch'],
+ ['Hardly ___ the door when the phone rang.','had I opened','I had opened','I opened']
+]],
+v:[[
+ ['A place where you borrow books.','library','bakery','station'],
+ ['The opposite of cheap.','expensive','early','empty'],
+ ['You use them to cut paper.','scissors','spoons','towels'],
+ ['A person who cooks in a restaurant.','chef','pilot','nurse'],
+ ['The day after Tuesday.','Wednesday','Monday','Thursday'],
+ ['An animal with a very long neck.','giraffe','elephant','rabbit'],
+ ['Soft, white and cold. It falls in winter.','snow','fog','wind']
+],[
+ ['Very tired after hard work.','exhausted','embarrassed','enormous'],
+ ['To get better after being ill.','recover','remind','reduce'],
+ ['Money you give to a waiter.','a tip','a tax','a bill'],
+ ['To make something longer or bigger.','extend','expect','exchange'],
+ ['A person you work with.','colleague','customer','stranger'],
+ ['Happening once every year.','annual','ancient','awful'],
+ ['Money you earn from your job each month.','salary','ticket','receipt']
+],[
+ ['Lasting for a short time only.','temporary','tremendous','tedious'],
+ ['To make a problem less serious.','alleviate','accumulate','advocate'],
+ ['Careful about spending money.','thrifty','generous','reckless'],
+ ['Clearly true. Nobody can say no.','undeniable','unreliable','unbearable'],
+ ['To think carefully before you decide.','ponder','plunder','pioneer'],
+ ['A strong feeling that something bad will happen.','premonition','permission','precision'],
+ ['Too proud of yourself.','arrogant','ambitious','anxious']
+]],
+u:[[
+ ['Americans say "cookie". What do people in the UK usually say?','biscuit','crisp','sweet'],
+ ['UK: "flat". US:','apartment','floor','building'],
+ ['US: "sidewalk". UK:','pavement','road','corner'],
+ ['UK: "rubbish bin". US:','trash can','basket','dust box'],
+ ['US: "french fries". UK:','chips','crisps','wedges'],
+ ['US: "candy". UK:','sweets','desserts','crisps']
+],[
+ ['UK: "lorry". US:','truck','tram','van'],
+ ['US: "elevator". UK:','lift','escalator','ladder'],
+ ['UK: "crisps". US:','potato chips','french fries','popcorn'],
+ ['US: "vacation". UK:','holiday','vocation','journey'],
+ ['UK: "queue". US:','line','row','list'],
+ ['US: "gas" for a car. UK:','petrol','diesel','oil']
+],[
+ ['UK: "jumper". US:','sweater','skirt','jacket'],
+ ['US: "diaper". UK:','nappy','napkin','towel'],
+ ['UK: "torch" (a light you carry). US:','flashlight','lantern','candle'],
+ ['Which spelling is British?','theatre','theater','theatr'],
+ ['In UK English, "pants" usually means:','underwear','trousers','shorts'],
+ ['Which spelling is American?','organize','organise','organyze']
+]]};
+const SPEAK=[[
+ 'Describe your best friend in three sentences.',
+ 'Tell us what you did last weekend. Use at least 3 past verbs.',
+ 'Describe your bedroom. Where is everything?',
+ 'Say what you like to eat for breakfast and why.',
+ 'Tell us about your favorite animal. Give 3 facts.'
+],[
+ "Give advice to a friend who can't sleep. Use 'should' twice.",
+ "Describe your dream holiday. Use 'would'.",
+ 'Talk about a time you felt embarrassed.',
+ 'Compare living in a city and in a village.',
+ 'Explain how to make your favorite meal.'
+],[
+ "Persuade us that dragons should go to school. Use 'however' and 'therefore'.",
+ 'Talk about a decision that changed your life.',
+ 'Argue for or against school uniforms.',
+ 'Describe a place from a dream. Use 3 adjectives and 1 idiom.',
+ 'Explain a problem in your city and suggest 2 solutions.'
+]];
+const ACT=[
+ ['elephant','brush your teeth','swimming','sleeping','cooking','dancing'],
+ ['ride a bike','photographer','earthquake','feeling nervous','fishing','dentist'],
+ ['negotiate','procrastinate','hesitate','sneak','overwhelmed','eavesdrop']
+];
+
+/* Ingredients: [id, name, emoji, tastes, base] */
+const TASTES=['sweet','salty','spicy','sour','crunchy','soft','fresh','fancy'];
+const WEIRD=['smelly','slimy','burnt'];
+const ING=[
+ ['tomato','Tomato','🍅',['fresh','sour'],1],
+ ['mozz','Mozzarella','🧀',['soft','salty'],1],
+ ['basil','Basil','🌿',['fresh'],1],
+ ['mush','Mushrooms','🍄',['soft'],1],
+ ['olive','Olives','🫒',['salty'],1],
+ ['chili','Chili pepper','🌶️',['spicy'],1],
+ ['pepp','Pepperoni','🥓',['salty','spicy'],1],
+ ['pine','Pineapple','🍍',['sweet','sour'],1],
+ ['honey','Honey','🍯',['sweet'],1],
+ ['onion','Fried onion','🧅',['crunchy'],1],
+ ['egg','Eggplant (UK: aubergine)','🍆',['soft'],1],
+ ['rocket','Arugula (UK: rocket)','🥬',['fresh'],1],
+ ['zucc','Zucchini (UK: courgette)','🥒',['fresh','soft'],1],
+ ['bacon','Crispy bacon','🥓',['salty','crunchy'],1],
+ ['truffle','Golden truffle','💎',['fancy'],2],
+ ['dragonp','Dragon pepper','🔥',['spicy','fancy'],2],
+ ['fish','Rotten fish','🐟',['smelly'],-3],
+ ['sock','Old sock','🧦',['smelly','soft'],-3],
+ ['mold','Moldy cheese','🦠',['smelly','sour'],-2],
+ ['toast','Burnt toast','🍞',['burnt','crunchy'],-2],
+ ['slime','Green slime','🟢',['slimy'],-2],
+ ['nail','Troll toenail','🦶',['crunchy','smelly'],-3]
+].map(a=>({id:a[0],name:a[1],em:a[2],tastes:a[3],base:a[4]}));
+const ingById=id=>ING.find(i=>i.id===id);
+
+/* Fate cards */
+const FATE=[
+ {n:'Tailwind',t:'A friendly spirit pushes you. Move 3 tiles forward.'},
+ {n:'Slippery slope',t:'You slide down the hill. Move 3 tiles back.'},
+ {n:'Extra turn',t:'Time bends for you. Play another turn right now.'},
+ {n:'Fog of confusion',t:'You get lost in the fog. Skip your next turn.'},
+ {n:'Mage mischief',t:'A mage swaps your place with a random team.'},
+ {n:'Sneaky thief',t:'Steal a random ingredient from another team.'},
+ {n:'Generous witch',t:'A witch gives you a free ingredient (pick 1 of 2).'},
+ {n:'Silver shield',t:'Your next bad luck is blocked (trap, slide or fog).'},
+ {n:'Double dice',t:'Your next move counts double.'},
+ {n:'Dragon sneeze',t:'All other teams are blown back 1 tile.'}
+];
+const TRAPS={spike:{name:'Spike pit',pen:'Fall back 3 tiles.'},ice:{name:'Ice spell',pen:'You are frozen. Skip 1 turn.'},rocks:{name:'Falling rocks',pen:'Fall back 5 tiles.'}};
+
+/* ============ state ============ */
+let S=null;
+let setupNames=['Team 1','Team 2','Team 3','Team 4'];
+let setupLen='normal';
+
+function genLayer(L,n){
+  const tiles=Array.from({length:n},()=>({t:'?'}));
+  tiles[0].t='S';
+  let free=[];for(let i=1;i<n;i++)free.push(i);
+  let portal=-1;
+  if(L===0){portal=Math.max(3,Math.floor(n*.4));tiles[portal].t='P';free=free.filter(i=>i!==portal);}
+  free=shuffle(free.filter(i=>i>=2));
+  const cfg=[{B:.3,F:.15,T:0},{B:.2,F:.1,T:.28},{B:.3,F:.12,T:.2}][L];
+  const take=(k,code)=>{free.splice(0,Math.min(k,free.length)).forEach(i=>tiles[i].t=code);};
+  take(Math.ceil(n*cfg.B),'B');take(Math.ceil(n*cfg.F),'F');
+  if(cfg.T)take(Math.ceil(n*cfg.T),'T');
+  let ti=0;
+  tiles.forEach(t=>{if(t.t==='T'){t.k=['spike','ice','rocks'][ti++%3];}});
+  let bag=[];
+  tiles.forEach(t=>{if(t.t==='?'){if(!bag.length)bag=shuffle(['g','v','u','s','a']);t.t=bag.pop();}});
+  return {n,tiles,portal};
+}
+function newGame(names,len){
+  const ls=LEN[len];
+  S={
+    teams:names.map((nm,i)=>({id:i,name:nm,color:COLORS[i],layer:0,pos:0,skip:0,inv:[],shield:false,double:false})),
+    layers:ls.map((n,L)=>genLayer(L,n)),
+    cur:0,decks:{},ingDeck:[],fateDeck:[],log:[],over:false,winner:null,extra:false,round:1
+  };
+  log('The quest begins. Reach <b>Grammarino</b> and feed him.');
+}
+function log(h){S.log.push(h);if(S.log.length>40)S.log.shift();}
+function drawFrom(key,size){
+  if(!S.decks[key]||!S.decks[key].length)S.decks[key]=shuffle([...Array(size).keys()]);
+  return S.decks[key].pop();
+}
+function drawIng(){
+  if(!S.ingDeck.length){
+    const good=ING.filter(i=>i.base>0),bad=ING.filter(i=>i.base<0);
+    S.ingDeck=shuffle([...good.map(i=>i.id),...good.slice(0,6).map(i=>i.id),...bad.map(i=>i.id),...bad.slice(0,2).map(i=>i.id)]);
+  }
+  return ingById(S.ingDeck.pop());
+}
+function drawFate(){
+  if(!S.fateDeck.length)S.fateDeck=shuffle([...FATE.keys()]);
+  return S.fateDeck.pop();
+}
+const total=()=>S.layers.reduce((s,l)=>s+l.n,0);
+const progress=t=>{let p=t.pos;for(let i=0;i<t.layer;i++)p+=S.layers[i].n;return p;};
+const isUnderdog=t=>{const lead=Math.max(...S.teams.map(progress));return lead-progress(t)>=Math.max(5,Math.round(total()*.18));};
+
+/* ============ movement ============ */
+function moveForward(t,steps){
+  let L=t.layer,p=t.pos+steps;
+  while(p>=S.layers[L].n){
+    p-=S.layers[L].n;
+    if(L===2)return 'boss';
+    L++;
+  }
+  t.layer=L;t.pos=p;return null;
+}
+function moveBack(t,steps){
+  let L=t.layer,p=t.pos-steps;
+  while(p<0&&L>0){L--;p+=S.layers[L].n;}
+  if(p<0)p=0;
+  t.layer=L;t.pos=p;
+}
+const where=t=>`${LAYERS[t.layer].name}, tile ${t.pos+1}`;
+
+/* ============ painted scenes (inline SVG, anime-inspired) ============ */
+let _u=0;const uid=()=>'u'+(++_u);
+function rng(seed){let s=seed;return()=>{s=(s*16807)%2147483647;return s/2147483647;};}
+function stars(n,w,maxY,seed){const r=rng(seed);let o='';for(let i=0;i<n;i++){o+=`<circle class="tw" style="animation-delay:${(r()*4).toFixed(1)}s" cx="${(r()*w).toFixed(0)}" cy="${(r()*maxY).toFixed(0)}" r="${(.5+r()*1.3).toFixed(1)}" fill="#fff"/>`;}return o;}
+function pine(x,y,h,fill){return `<path d="M${x} ${y-h} L${x+h*.22} ${y-h*.55} H${x-h*.22}Z M${x} ${y-h*.8} L${x+h*.3} ${y-h*.3} H${x-h*.3}Z M${x} ${y-h*.55} L${x+h*.38} ${y} H${x-h*.38}Z" fill="${fill}"/>`;}
+function fireflies(n,w,y0,y1,seed,color){const r=rng(seed);let o='';for(let i=0;i<n;i++){o+=`<circle class="ff" style="animation-delay:${(r()*5).toFixed(1)}s" cx="${(r()*w).toFixed(0)}" cy="${(y0+r()*(y1-y0)).toFixed(0)}" r="${(1.5+r()*1.5).toFixed(1)}" fill="${color||'#d8fff4'}"/>`;}return o;}
+function flowers(n,w,y0,y1,seed){const r=rng(seed);let o='';const cs=['#fff0f5','#ffd9e8','#fff6c9','#d9ecff'];for(let i=0;i<n;i++){o+=`<circle cx="${(r()*w).toFixed(0)}" cy="${(y0+r()*(y1-y0)).toFixed(0)}" r="${(1+r()*1.3).toFixed(1)}" fill="${cs[i%4]}" opacity=".9"/>`;}return o;}
+function dragonSil(x,y,s,fill){
+  return `<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}">
+  <path d="M-8 -4 Q-40 -50 -84 -40 Q-58 -30 -66 -16 Q-46 -18 -36 -2Z"/>
+  <path d="M8 -6 Q30 -62 78 -54 Q50 -40 58 -28 Q40 -26 22 -2Z"/>
+  <ellipse cx="0" cy="4" rx="26" ry="12"/>
+  <path d="M20 0 Q38 -8 42 -26 Q52 -30 60 -26 Q58 -16 48 -12 Q40 4 24 10Z"/>
+  <path d="M46 -28 L50 -42 L54 -28Z M54 -26 L60 -38 L61 -24Z"/>
+  <path d="M-22 8 Q-60 22 -84 10 Q-56 34 -20 16Z"/>
+  <circle cx="52" cy="-22" r="2.2" fill="#ffe08a"/></g>`;
+}
+function sceneMeadow(){
+  const u=uid();
+  return `<svg viewBox="0 0 800 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+  <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262a68"/><stop offset=".55" stop-color="#7c70b8"/><stop offset="1" stop-color="#f4bba2"/></linearGradient>
+  <radialGradient id="${u}m"><stop offset="0" stop-color="#fffbe8"/><stop offset=".45" stop-color="#fff0c0" stop-opacity=".7"/><stop offset="1" stop-color="#fff0c0" stop-opacity="0"/></radialGradient></defs>
+  <rect width="800" height="200" fill="url(#${u}s)"/>${stars(55,800,110,7)}
+  <circle cx="590" cy="82" r="70" fill="url(#${u}m)"/><circle cx="590" cy="82" r="24" fill="#fff8dc"/>
+  <path d="M0 140 L80 95 L150 125 L240 80 L330 125 L420 90 L510 130 L610 85 L710 125 L800 100 V200 H0Z" fill="#7773b4" opacity=".75"/>
+  <path d="M0 160 L110 118 L200 148 L320 108 L440 152 L550 120 L670 155 L800 125 V200 H0Z" fill="#4d5c9a"/>
+  <g fill="#2c386c"><rect x="313" y="88" width="14" height="24"/><path d="M309 88 L320 68 L331 88Z"/><rect x="334" y="96" width="9" height="16"/><path d="M332 96 L338.500 84 L345 96Z"/></g><rect x="318" y="96" width="3" height="5" fill="#ffe9a8"/>
+  <path d="M0 172 Q150 140 300 168 T600 164 T800 158 V200 H0Z" fill="#34857d"/>
+  <g>${pine(40,176,46,'#184a56')}${pine(78,180,36,'#1b5360')}${pine(690,172,44,'#184a56')}${pine(735,176,56,'#143f4c')}${pine(775,174,40,'#1b5360')}${pine(470,170,26,'#1b5360')}</g>
+  <path d="M0 190 Q200 160 420 188 T800 180 V200 H0Z" fill="#20606a"/>${flowers(34,800,184,198,3)}
+  <path d="M300 200 Q360 186 430 178 Q500 170 560 168" stroke="#e7d7a8" stroke-width="5" fill="none" opacity=".5" stroke-linecap="round"/>
+  <g transform="translate(150 178)"><path d="M0 -26 L7 -12 H-7Z" fill="#2a2f66"/><path d="M-8 -12 H8 L11 14 H-11Z" fill="#3b4a8a"/><path d="M-4 -12 Q0 -8 4 -12" stroke="#f4e4c8" stroke-width="3" fill="none"/><path d="M16 -28 V14" stroke="#c9a56a" stroke-width="2"/><circle cx="16" cy="-30" r="3.500" fill="#9ff0e0"/></g>
+  ${fireflies(14,800,110,195,11)}</svg>`;
+}
+function sceneDungeon(){
+  const u=uid();let st='';const r=rng(5);let x=0;let d='M0 0';
+  while(x<800){const w=14+r()*30,h=12+r()*34;d+=` L${x+w/2} ${h.toFixed(0)} L${x+w} 0`;x+=w;}
+  const crystal=(cx,cy,s,c1,c2)=>`<g transform="translate(${cx} ${cy}) scale(${s})"><polygon points="-14,0 -8,-44 0,-64 8,-40 14,0" fill="url(#${u}c)"/><polygon points="12,0 20,-30 28,0" fill="${c2}" opacity=".9"/><polygon points="-30,0 -24,-24 -16,0" fill="${c1}" opacity=".9"/><polygon points="-8,-44 0,-64 2,-30" fill="#fff" opacity=".35"/></g>`;
+  return `<svg viewBox="0 0 800 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+  <linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0820"/><stop offset=".7" stop-color="#271c5a"/><stop offset="1" stop-color="#3a2a78"/></linearGradient>
+  <linearGradient id="${u}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6fcff"/><stop offset="1" stop-color="#4fb6ee"/></linearGradient>
+  <radialGradient id="${u}g"><stop offset="0" stop-color="#bff3ff" stop-opacity=".85"/><stop offset="1" stop-color="#bff3ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="${u}t"><stop offset="0" stop-color="#ffb35a" stop-opacity=".8"/><stop offset="1" stop-color="#ffb35a" stop-opacity="0"/></radialGradient>
+  <filter id="${u}f"><feGaussianBlur stdDeviation="7"/></filter></defs>
+  <rect width="800" height="200" fill="url(#${u}b)"/>
+  <g fill="#17113a"><rect x="40" y="30" width="46" height="170"/><rect x="714" y="30" width="46" height="170"/><rect x="230" y="60" width="30" height="140"/><rect x="540" y="60" width="30" height="140"/></g>
+  <circle cx="400" cy="120" r="110" fill="url(#${u}g)"/>
+  <path d="M345 176 V104 Q400 36 455 104 V176Z" fill="#14204f" stroke="#a6ecff" stroke-width="3"/>
+  <path d="M362 176 V108 Q400 58 438 108 V176Z" fill="#8fe1ff" opacity=".28"/>
+  <circle cx="400" cy="124" r="20" fill="none" stroke="#d8f8ff" stroke-width="2" opacity=".8"/><path d="M400 106 V142 M382 124 H418 M387 111 L413 137 M413 111 L387 137" stroke="#d8f8ff" stroke-width="1.500" opacity=".7"/>
+  <path d="${d} V0Z" fill="#1a1442"/>
+  <rect y="172" width="800" height="28" fill="#150f33"/>
+  <g filter="url(#${u}f)" opacity=".8"><polygon points="140,172 150,110 160,172" fill="#6fd6ff"/><polygon points="650,172 662,100 676,172" fill="#6fd6ff"/></g>
+  ${crystal(150,176,1.1,'#7ac8ff','#a8e8ff')}${crystal(660,176,1.3,'#7ac8ff','#a8e8ff')}${crystal(290,178,.6,'#7ac8ff','#a8e8ff')}${crystal(520,178,.7,'#7ac8ff','#a8e8ff')}
+  <circle cx="82" cy="118" r="46" fill="url(#${u}t)"/><circle cx="718" cy="118" r="46" fill="url(#${u}t)"/>
+  <g><rect x="80" y="122" width="4" height="26" fill="#5a3a22"/><path d="M82 100 Q94 116 82 124 Q70 116 82 100Z" fill="#ff9a3c"/><rect x="716" y="122" width="4" height="26" fill="#5a3a22"/><path d="M718 100 Q730 116 718 124 Q706 116 718 100Z" fill="#ff9a3c"/></g>
+  <ellipse cx="200" cy="190" rx="220" ry="14" fill="#fff" opacity=".07"/><ellipse cx="620" cy="188" rx="240" ry="14" fill="#fff" opacity=".07"/>
+  ${stars(22,800,160,9)}</svg>`;
+}
+function sceneLair(){
+  const u=uid();
+  const coins=(()=>{const r=rng(21);let o='';for(let i=0;i<26;i++){o+=`<ellipse cx="${(r()*800).toFixed(0)}" cy="${(176+r()*20).toFixed(0)}" rx="${(3+r()*3).toFixed(1)}" ry="1.8" fill="#ffe28a"/>`;}return o;})();
+  const embers=(()=>{const r=rng(33);let o='';for(let i=0;i<14;i++){o+=`<circle class="em" style="animation-delay:${(r()*5).toFixed(1)}s" cx="${(430+r()*300).toFixed(0)}" cy="${(90+r()*90).toFixed(0)}" r="${(1.2+r()*1.6).toFixed(1)}" fill="#ffb15a"/>`;}return o;})();
+  return `<svg viewBox="0 0 800 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+  <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0a2e"/><stop offset=".55" stop-color="#7b2347"/><stop offset="1" stop-color="#ff9d5c"/></linearGradient>
+  <radialGradient id="${u}m"><stop offset="0" stop-color="#ffd9b0" stop-opacity=".9"/><stop offset="1" stop-color="#ffd9b0" stop-opacity="0"/></radialGradient>
+  <radialGradient id="${u}l"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a3a" stop-opacity="0"/></radialGradient></defs>
+  <rect width="800" height="200" fill="url(#${u}s)"/>${stars(30,800,90,13)}
+  <circle cx="180" cy="72" r="62" fill="url(#${u}m)"/><circle cx="180" cy="72" r="30" fill="#ffcfa0"/><circle cx="170" cy="66" r="6" fill="#e8a878" opacity=".6"/><circle cx="192" cy="82" r="4" fill="#e8a878" opacity=".6"/>
+  <path d="M0 140 L70 90 L130 130 L220 78 L300 135 L380 98 L470 140 L800 120 V200 H0Z" fill="#2a1233"/>
+  <path d="M470 200 L560 66 L650 200Z" fill="#1d0e27"/><ellipse cx="560" cy="68" rx="26" ry="8" fill="url(#${u}l)"/>
+  <path d="M556 70 Q548 120 530 190 M564 70 Q574 110 588 190" stroke="#ff8a3a" stroke-width="3" fill="none" opacity=".75"/>
+  <path d="M650 200 L720 100 L800 150 V200Z" fill="#241030"/>
+  ${dragonSil(560,92,.7,'#10061a')}
+  <path d="M0 186 Q120 160 240 182 T520 184 T800 176 V200 H0Z" fill="#c8922e"/><path d="M0 194 Q160 176 320 192 T800 188 V200 H0Z" fill="#e0ad45"/>${coins}
+  <g transform="translate(96 178)"><ellipse cx="0" cy="8" rx="30" ry="7" fill="#f2ecdf"/><circle cx="0" cy="2" r="22" fill="#f1c35a"/><circle cx="0" cy="2" r="17" fill="#d9503a"/><circle cx="-7" cy="-3" r="3" fill="#7bc46a"/><circle cx="8" cy="4" r="3" fill="#fff3c2"/><circle cx="-2" cy="9" r="2.500" fill="#7bc46a"/></g>
+  ${embers}</svg>`;
+}
+function sceneHero(){
+  const u=uid();
+  const win=(x,y)=>`<rect x="${x}" y="${y}" width="4" height="7" fill="#ffe9a8"/>`;
+  let forest='';[20,70,120,170,500,545,590,640,690,740,790,840,890,940,985].forEach((x,i)=>{forest+=pine(x,352+(i%3)*6,62+(i%4)*12,i%2?'#173f50':'#1c4a58');});
+  return `<svg viewBox="0 0 1000 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+  <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1f5a"/><stop offset=".5" stop-color="#6a5eb0"/><stop offset=".85" stop-color="#f0b2a2"/><stop offset="1" stop-color="#ffd9b0"/></linearGradient>
+  <radialGradient id="${u}m"><stop offset="0" stop-color="#fffbe8"/><stop offset=".4" stop-color="#fff0c0" stop-opacity=".6"/><stop offset="1" stop-color="#fff0c0" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1000" height="420" fill="url(#${u}s)"/>${stars(120,1000,230,17)}
+  <circle cx="760" cy="130" r="130" fill="url(#${u}m)"/><circle cx="760" cy="130" r="46" fill="#fff8dc"/>
+  ${dragonSil(742,128,1.5,'#1b1840')}
+  <path d="M0 270 L110 200 L210 250 L330 170 L450 245 L570 190 L690 255 L820 195 L1000 260 V420 H0Z" fill="#7a76b8" opacity=".7"/>
+  <path d="M0 300 L140 240 L260 285 L400 220 L540 290 L680 235 L820 290 L1000 245 V420 H0Z" fill="#4e5d9b"/>
+  <g fill="#27316a"><rect x="296" y="150" width="22" height="70"/><path d="M290 150 L307 118 L324 150Z"/><rect x="336" y="170" width="30" height="52"/><path d="M330 170 L351 140 L372 170Z"/><rect x="262" y="178" width="20" height="46"/><path d="M258 178 L272 154 L286 178Z"/><rect x="250" y="206" width="130" height="30"/></g>
+  ${win(304,170)}${win(348,190)}${win(268,196)}${win(300,214)}${win(330,214)}
+  <path d="M0 340 Q250 290 500 330 T1000 320 V420 H0Z" fill="#2f7d78"/>${forest}
+  <path d="M0 380 Q300 340 600 376 T1000 366 V420 H0Z" fill="#1d5a64"/>${flowers(70,1000,376,414,4)}
+  <path d="M380 420 Q440 392 520 380 Q620 366 700 362" stroke="#ecdcae" stroke-width="9" fill="none" opacity=".45" stroke-linecap="round"/>
+  <g transform="translate(470 388) scale(1.3)"><path d="M0 -30 L8 -14 H-8Z" fill="#262a64"/><path d="M-9 -14 H9 L13 16 H-13Z" fill="#3e4e90"/><path d="M-4 -14 Q0 -9 4 -14" stroke="#f4e4c8" stroke-width="3" fill="none"/><path d="M18 -32 V16" stroke="#c9a56a" stroke-width="2"/><circle cx="18" cy="-34" r="3.800" fill="#9ff0e0"/></g>
+  ${fireflies(24,1000,200,400,23)}</svg>`;
+}
+const SCENES=[sceneMeadow,sceneDungeon,sceneLair];
+function dragonFace(mood){
+  const u=uid();
+  const eyes={
+    hungry:`<ellipse cx="70" cy="98" rx="18" ry="21" fill="#fff"/><ellipse cx="130" cy="98" rx="18" ry="21" fill="#fff"/><circle cx="72" cy="102" r="11" fill="#2a1650"/><circle cx="128" cy="102" r="11" fill="#2a1650"/><circle cx="76" cy="96" r="4.500" fill="#fff"/><circle cx="132" cy="96" r="4.500" fill="#fff"/><circle cx="68" cy="108" r="2" fill="#fff"/><circle cx="124" cy="108" r="2" fill="#fff"/>`,
+    happy:`<path d="M52 104 Q70 80 88 104" stroke="#2a1650" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M112 104 Q130 80 148 104" stroke="#2a1650" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+    disgust:`<path d="M52 88 L88 100 L52 112" stroke="#2a1650" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M148 88 L112 100 L148 112" stroke="#2a1650" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+  }[mood];
+  const mouth={
+    hungry:`<path d="M70 150 Q100 188 130 150Z" fill="#4a1630"/><path d="M84 168 Q100 158 116 168 Q100 182 84 168Z" fill="#ff7fa0"/><path d="M76 152 L82 162 L88 152Z M112 152 L118 162 L124 152Z" fill="#fff"/><path d="M142 154 Q146 168 140 172 Q134 166 142 154Z" fill="#9fe8ff" opacity=".85"/>`,
+    happy:`<path d="M66 148 Q100 192 134 148" stroke="#4a1630" stroke-width="6" fill="#4a1630" stroke-linejoin="round"/><path d="M82 168 Q100 158 118 168 Q100 184 82 168Z" fill="#ff7fa0"/>`,
+    disgust:`<path d="M72 156 Q82 148 90 156 T108 156 T128 156" stroke="#4a1630" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M88 158 Q100 186 112 158Z" fill="#8fe06a"/>`
+  }[mood];
+  const tint=mood==='disgust'?'#7aa65a':'#9a5fd0';
+  return `<svg viewBox="0 0 200 204" aria-hidden="true"><defs><linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tint}"/><stop offset="1" stop-color="${mood==='disgust'?'#5e8a44':'#7a44b4'}"/></linearGradient></defs>
+  <path d="M56 58 Q36 20 68 4 Q62 34 80 50Z" fill="#f6dfa8"/><path d="M144 58 Q164 20 132 4 Q138 34 120 50Z" fill="#f6dfa8"/>
+  <path d="M34 104 Q4 94 14 62 Q42 72 50 98Z" fill="#7a44b4"/><path d="M166 104 Q196 94 186 62 Q158 72 150 98Z" fill="#7a44b4"/>
+  <ellipse cx="100" cy="108" rx="68" ry="62" fill="url(#${u}h)"/>
+  <ellipse cx="100" cy="142" rx="46" ry="30" fill="${mood==='disgust'?'#b7d596':'#c9a0f2'}"/>
+  <ellipse cx="89" cy="132" rx="3.500" ry="2.600" fill="#5a2f86"/><ellipse cx="111" cy="132" rx="3.500" ry="2.600" fill="#5a2f86"/>
+  <ellipse cx="48" cy="126" rx="11" ry="7" fill="#ff8fb0" opacity=".6"/><ellipse cx="152" cy="126" rx="11" ry="7" fill="#ff8fb0" opacity=".6"/>
+  ${eyes}${mouth}
+  <path d="M54 172 L146 172 L134 202 L66 202Z" fill="#fff" stroke="#e3d8f8" stroke-width="2"/><path d="M60 182 H140 M64 192 H136" stroke="#e8645a" stroke-width="3" opacity=".7"/></svg>`;
+}
+function artHTML(a){
+  if(typeof a==='number')return `<div class="art">${SCENES[a]()}</div>`;
+  if(typeof a==='string')return `<div class="art dragonart">${dragonFace(a)}</div>`;
+  return '';
+}
+function setArt(el,mood){const a=el.querySelector('.art');if(a){a.className='art dragonart';a.innerHTML=dragonFace(mood);}}
+
+/* ============ overlay helpers ============ */
+const overlay=$('#overlay');
+function openCard(band,body,foot,cls){
+  const art=band&&band.art!==undefined?artHTML(band.art):'';
+  overlay.innerHTML=`<div class="card ${cls||''}" role="dialog" aria-modal="true">${art}${band?`<div class="band" style="--c:${band.color}"><span>${band.l}</span><span>${band.r||''}</span></div>`:''}<div class="cbody">${body}</div><div class="cfoot">${foot||''}</div></div>`;
+  overlay.hidden=false;
+  const el=overlay.querySelector('.card');
+  const f=el.querySelector('.cfoot .btn:not([disabled])')||el.querySelector('.opt');
+  if(f)f.focus({preventScroll:true});
+  return el;
+}
+function closeCard(){overlay.hidden=true;overlay.innerHTML='';}
+const btn=(label,v,cls)=>`<button class="btn ${cls||''}" data-v="${v}">${label}</button>`;
+function ask(band,body,buttons,cls){
+  return new Promise(res=>{
+    const el=openCard(band,body,buttons.map(b=>btn(b[0],b[1],b[2])).join(''),cls);
+    el.querySelectorAll('.cfoot [data-v]').forEach(b=>b.onclick=()=>res(b.dataset.v));
+  });
+}
+const tband=(type,t)=>({color:TYPES[type].color,l:`${TYPES[type].glyph} ${TYPES[type].name}`,r:`${esc(t.name)} · ${LAYERS[t.layer].lvl}`,art:t.layer});
+const nband=(l,color,t,art)=>({color:color||'#ebd48c',l,r:t?esc(t.name):'',art:art!==undefined?art:(t?t.layer:undefined)});
+
+function countdown(el,secs){
+  const out=el.querySelector('.timer');let left=secs;
+  out.textContent=left;
+  const id=setInterval(()=>{left--;out.textContent=Math.max(left,0);if(left<=0){clearInterval(id);out.textContent='Time!';}},1000);
+  return ()=>clearInterval(id);
+}
+
+/* ============ challenges ============ */
+async function mcChallenge(type,t,level){
+  const d=MC[type][level];
+  const c=d[drawFrom(type+level,d.length)];
+  const opts=shuffle([c[1],c[2],c[3]]);
+  const body=`<div class="q">${esc(c[0])}</div><div class="opts">${opts.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join('')}</div><div class="hint" id="fb"></div>`;
+  return new Promise(res=>{
+    const el=openCard(tband(type,t),body,'');
+    el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const ok=opts[+b.dataset.o]===c[1];
+      el.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(opts[+x.dataset.o]===c[1])x.classList.add('right');});
+      if(!ok)b.classList.add('wrong');
+      el.querySelector('#fb').innerHTML=ok?'<b class="pos">Correct!</b>':`<b class="neg">Not this time.</b> The answer is <b>${esc(c[1])}</b>.`;
+      el.querySelector('.cfoot').innerHTML=btn('Continue','go','main');
+      const g=el.querySelector('.cfoot .btn');g.focus();g.onclick=()=>res(ok?'full':'none');
+    });
+  });
+}
+async function judgeChallenge(type,t,level){
+  let body,hasWord=false;
+  if(type==='s'){
+    const c=SPEAK[level][drawFrom('s'+level,SPEAK[level].length)];
+    body=`<div class="q">${esc(c)}</div><div class="hint">${TYPES.s.how} Other teams listen and decide.</div><div class="timer" aria-live="polite">30</div>`;
+  }else{
+    const w=ACT[level][drawFrom('a'+level,ACT[level].length)];
+    hasWord=true;
+    body=`<div class="hint">One player acts or draws. ${TYPES.a.how} Keep the screen hidden until the actor is ready.</div><div class="word" id="word">?</div><div class="timer" aria-live="polite">60</div>`;
+    var secret=w;
+  }
+  return new Promise(res=>{
+    const el=openCard(tband(type,t),body,btn(hasWord?'Show the word':'Start 30 seconds','start','main'));
+    let stop=()=>{};
+    const foot=el.querySelector('.cfoot');
+    foot.querySelector('.btn').onclick=()=>{
+      if(hasWord)el.querySelector('#word').textContent=secret;
+      stop=countdown(el,hasWord?60:30);
+      foot.innerHTML=`<div class="hint" style="flex-basis:100%">Judges: how did ${esc(t.name)} do?</div>`+btn('Great: full move','full','main')+btn('Almost: half move','half')+btn('Not yet: stay','none');
+      foot.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{stop();res(b.dataset.v);});
+    };
+  });
+}
+async function trapChallenge(t,tile){
+  const k=TRAPS[tile.k];
+  const type=pick(['g','v','u']);
+  const d=MC[type][t.layer];
+  const c=d[drawFrom(type+t.layer,d.length)];
+  const opts=shuffle([c[1],c[2],c[3]]);
+  const body=`<div class="big">${esc(k.name)}!</div><div class="hint">Answer correctly to disarm it. If you fail: ${esc(k.pen)}</div><div class="q">${esc(c[0])}</div><div class="opts">${opts.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join('')}</div><div class="hint" id="fb"></div>`;
+  return new Promise(res=>{
+    const el=openCard(nband('☠ Trap','#ff6b6b',t),body,'');
+    el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const ok=opts[+b.dataset.o]===c[1];
+      el.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(opts[+x.dataset.o]===c[1])x.classList.add('right');});
+      if(!ok)b.classList.add('wrong');
+      el.querySelector('#fb').innerHTML=ok?'<b class="pos">Disarmed! You are safe.</b>':`<b class="neg">Trap sprung!</b> The answer was <b>${esc(c[1])}</b>.`;
+      el.querySelector('.cfoot').innerHTML=btn('Continue','go','main');
+      const g=el.querySelector('.cfoot .btn');g.focus();g.onclick=()=>res(ok);
+    });
+  });
+}
+
+/* ============ dice ============ */
+async function rollDice(t,underdog,res){
+  const n=underdog?2:1;
+  const faces=()=>Array.from({length:n},()=>`<div class="die">1</div>`).join('');
+  const note=`${res==='half'?'Half move: the roll is halved (rounded up).':'Full move: roll and go!'}${underdog?' <span class="badge">Underdog bonus: 2 dice, best one counts</span>':''}`;
+  const el=openCard(nband('⚄ Roll the dice','#ebd48c',t),`<div class="dice">${faces()}</div><div class="hint" style="text-align:center">${note}</div>`,btn('Roll','roll','main'));
+  await new Promise(r=>el.querySelector('.cfoot .btn').onclick=r);
+  const dice=[...el.querySelectorAll('.die')];
+  el.querySelector('.cfoot').innerHTML='';
+  dice.forEach(d=>d.classList.add('rolling'));
+  const iv=setInterval(()=>dice.forEach(d=>d.textContent=1+rnd(6)),80);
+  await sleep(850);
+  clearInterval(iv);
+  const vals=dice.map(d=>{const v=1+rnd(6);d.textContent=v;d.classList.remove('rolling');return v;});
+  const best=Math.max(...vals);
+  const steps=res==='half'?Math.ceil(best/2):best;
+  el.querySelector('.hint').innerHTML=`You rolled <b>${best}</b>${res==='half'?`, halved to <b>${steps}</b>`:''}${t.double?', and your <b>double dice</b> doubles it!':''}`;
+  el.querySelector('.cfoot').innerHTML=btn('Move!','go','main');
+  await new Promise(r=>{const g=el.querySelector('.cfoot .btn');g.focus();g.onclick=r;});
+  return {best,steps};
+}
+
+/* ============ special tiles ============ */
+async function basket(t,title){
+  const a=drawIng(),b=drawIng();
+  const cardH=(i,k)=>`<button class="ing ${i.base<0?'trash':''}" data-k="${k}"><span class="em">${i.em}</span><b>${esc(i.name)}</b><small>${i.tastes.join(', ')}</small></button>`;
+  const body=`<div class="big">${title||'Ingredient basket'}</div><div class="hint">Take one for Grammarino's pizza. Some are great. Some are... not. Match the tastes he wants!</div><div class="ings">${cardH(a,0)}${cardH(b,1)}</div>`;
+  const k=await new Promise(res=>{
+    const el=openCard(nband('❖ Basket','#ffb36b',t),body,'');
+    el.querySelectorAll('.ing').forEach(x=>x.onclick=()=>res(+x.dataset.k));
+  });
+  const got=[a,b][k];
+  if(t.inv.length>=8)t.inv.shift();
+  t.inv.push(got.id);
+  log(`<b>${esc(t.name)}</b> took ${got.em} ${esc(got.name)}.`);
+}
+async function penalty(t,fn,msg){
+  if(t.shield){
+    t.shield=false;
+    log(`<b>${esc(t.name)}</b>'s shield blocked bad luck.`);
+    await ask(nband('✦ Silver shield','#cfd8ff',t),`<div class="big">Blocked!</div><div class="hint">${esc(msg)} Your shield absorbs it, but it breaks.</div>`,[['Continue','go','main']]);
+    return;
+  }
+  fn();
+  log(`<b>${esc(t.name)}</b>: ${esc(msg)}`);
+}
+async function goForward(t,steps,depth){
+  const r=moveForward(t,steps);
+  renderAll();focusTeam(t);
+  await sleep(700);
+  if(r==='boss')return fight(t);
+  return landing(t,depth);
+}
+async function landing(t,depth){
+  const tile=S.layers[t.layer].tiles[t.pos];
+  if(tile.t==='B'){await basket(t);}
+  else if(tile.t==='F'&&depth<3){await fate(t,depth);}
+  else if(tile.t==='P'){
+    const dest=Math.floor(S.layers[1].n*.65);
+    await ask(nband('◎ Frozen Gate','#ffffff',t),`<div class="big">A shortcut!</div><div class="hint">You jump through the gate and land deep in the dungeon, far ahead of the others. But the ice catches you. <b>You skip your next 2 turns.</b></div>`,[['Brr... continue','go','main']]);
+    t.layer=1;t.pos=dest;t.skip+=2;
+    log(`<b>${esc(t.name)}</b> jumped through the Frozen Gate and is stuck in the Ice Prison (2 turns).`);
+    renderAll();focusTeam(t);await sleep(500);
+  }else if(tile.t==='T'){
+    const ok=await trapChallenge(t,tile);
+    if(ok){log(`<b>${esc(t.name)}</b> disarmed a ${TRAPS[tile.k].name.toLowerCase()}.`);}
+    else if(tile.k==='ice'){await penalty(t,()=>{t.skip+=1;},'Frozen by an ice spell (skip 1 turn).');}
+    else{const n=tile.k==='spike'?3:5;await penalty(t,()=>moveBack(t,n),`${TRAPS[tile.k].name}: back ${n} tiles.`);}
+    renderAll();
+  }
+}
+async function fate(t,depth){
+  const i=drawFate(),f=FATE[i];
+  await ask(nband('✧ Fate card','#8ee6e6',t),`<div class="big">${esc(f.n)}</div><div class="q">${esc(f.t)}</div>`,[['Accept fate','go','main']]);
+  log(`<b>${esc(t.name)}</b> drew fate: ${esc(f.n)}.`);
+  const others=S.teams.filter(x=>x!==t);
+  switch(i){
+    case 0:closeCard();await goForward(t,3,depth+1);break;
+    case 1:await penalty(t,()=>moveBack(t,3),'Slipped back 3 tiles.');break;
+    case 2:S.extra=true;break;
+    case 3:await penalty(t,()=>{t.skip+=1;},'Lost in the fog (skip 1 turn).');break;
+    case 4:{const o=pick(others);[t.layer,o.layer]=[o.layer,t.layer];[t.pos,o.pos]=[o.pos,t.pos];log(`<b>${esc(t.name)}</b> swapped places with <b>${esc(o.name)}</b>.`);break;}
+    case 5:{const rich=others.filter(x=>x.inv.length);
+      if(rich.length){const o=pick(rich);const k=rnd(o.inv.length);const id=o.inv.splice(k,1)[0];t.inv.push(id);const g=ingById(id);log(`<b>${esc(t.name)}</b> stole ${g.em} ${esc(g.name)} from <b>${esc(o.name)}</b>.`);}
+      else await basket(t,'Nobody to rob! Free basket');break;}
+    case 6:await basket(t,'A witch\'s gift');break;
+    case 7:t.shield=true;break;
+    case 8:t.double=true;break;
+    case 9:others.forEach(o=>{if(!(o.layer===0&&o.pos===0))moveBack(o,1);});break;
+  }
+  renderAll();
+}
+
+/* ============ boss ============ */
+function genCraving(){
+  const weird=Math.random()<.14;
+  const pool=shuffle(TASTES);
+  if(weird)return {love:[pick(WEIRD),pool[0]],hate:[pool[1]],weird:true};
+  return {love:[pool[0],pool[1]],hate:[pool[2]],weird:false};
+}
+function scorePizza(ids,cr){
+  const rows=[];
+  ids.forEach(id=>{
+    const g=ingById(id);
+    rows.push([`${g.em} ${g.name}`,g.base]);
+    g.tastes.forEach(tt=>{
+      if(cr.love.includes(tt))rows.push([`&nbsp;&nbsp;↳ ${tt}: he loves it`,2]);
+      if(cr.hate.includes(tt))rows.push([`&nbsp;&nbsp;↳ ${tt}: he hates it`,-2]);
+    });
+  });
+  return rows;
+}
+const WIN=6,MID=3;
+async function fight(t){
+  closeCard();
+  const cr=genCraving();
+  await ask(nband('♛ Grammarino','#ff8fa8',t,'hungry'),
+   `<div class="big">Who dares enter my lair?</div><div class="q">I am hungry. Bring me a pizza. And mind your grammar!</div>
+    <div class="hint">Today he craves:</div><div class="chips">${cr.love.map(x=>`<span class="chip love">${x}</span>`).join('')}</div>
+    <div class="hint">And he hates:</div><div class="chips">${cr.hate.map(x=>`<span class="chip hate">${x}</span>`).join('')}</div>
+    ${cr.weird?'<div class="hint"><b>Strange mood today!</b> He wants something weird. Even so, be careful.</div>':''}`,
+   [['Cook the pizza','go','main']]);
+  /* choose */
+  let chosen=[];
+  const cardI=(id,i)=>{const g=ingById(id);return `<button class="ing ${g.base<0?'trash':''}" data-i="${i}" aria-pressed="false"><span class="em">${g.em}</span><b>${esc(g.name)}</b><small>${g.tastes.map(x=>cr.love.includes(x)?`<span class="pos">${x}</span>`:cr.hate.includes(x)?`<span class="neg">${x}</span>`:x).join(', ')}</small></button>`;};
+  chosen=await new Promise(res=>{
+    const body=t.inv.length?`<div class="big">Build your pizza</div><div class="hint">Pick up to 5 ingredients. <span class="pos">Green</span> tastes please him. <span class="neg">Red</span> tastes make him angry.</div><div class="ings">${t.inv.map(cardI).join('')}</div>`:`<div class="big">Your bag is empty!</div><div class="hint">You have no ingredients. You must serve a plate of air.</div>`;
+    const el=openCard(nband('♛ Kitchen','#ff8fa8',t,'hungry'),body,btn('Serve the pizza','go','main'),'wide');
+    const sel=new Set();
+    el.querySelectorAll('.ing').forEach(x=>x.onclick=()=>{
+      const i=+x.dataset.i;
+      if(sel.has(i)){sel.delete(i);x.setAttribute('aria-pressed','false');}
+      else if(sel.size<5){sel.add(i);x.setAttribute('aria-pressed','true');}
+    });
+    el.querySelector('.cfoot .btn').onclick=()=>res([...sel].map(i=>t.inv[i]));
+  });
+  /* describe */
+  const tastes=[...new Set(chosen.flatMap(id=>ingById(id).tastes))];
+  const desc=await new Promise(res=>{
+    const el=openCard(nband('♛ Describe it','#ff8fa8',t,'hungry'),
+     `<div class="big">Tell Grammarino about it</div><div class="q">Describe your pizza in 2 or 3 sentences. Use at least 2 taste words${tastes.length?`, for example: <i>${tastes.slice(0,4).join(', ')}</i>`:''}.</div><div class="timer" aria-live="polite">40</div>`,
+     btn('Start 40 seconds','start','main'));
+    const foot=el.querySelector('.cfoot');
+    foot.querySelector('.btn').onclick=()=>{
+      const stop=countdown(el,40);
+      foot.innerHTML=`<div class="hint" style="flex-basis:100%">Judges: how good was the English?</div>`+btn('Weak (+0)','0')+btn('Good (+1)','1')+btn('Great (+2)','2','main');
+      foot.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{stop();res(+b.dataset.v);});
+    };
+  });
+  /* luck */
+  const el=openCard(nband('♛ Luck of the dragon','#ff8fa8',t,'hungry'),`<div class="dice"><div class="die">?</div></div><div class="hint" style="text-align:center">1 = −2, 2–3 = 0, 4–5 = +1, 6 = +3</div>`,btn('Roll','roll','main'));
+  await new Promise(r=>el.querySelector('.cfoot .btn').onclick=r);
+  const die=el.querySelector('.die');die.classList.add('rolling');
+  const iv=setInterval(()=>die.textContent=1+rnd(6),80);await sleep(800);clearInterval(iv);
+  const v=1+rnd(6);die.textContent=v;die.classList.remove('rolling');
+  const luck=v===1?-2:v<=3?0:v<=5?1:3;
+  const rows=scorePizza(chosen,cr);
+  if(!chosen.length)rows.push(['Empty plate',-2]);
+  rows.push(['English description',desc]);rows.push([`Dragon luck (rolled ${v})`,luck]);
+  const sum=rows.reduce((s,r)=>s+r[1],0);
+  const verdict=sum>=WIN?'win':sum>=MID?'mid':'bad';
+  const msg={win:'Delicious! I accept your pizza. You may pass, brave one!',mid:'Hmm. Edible. But not good enough. Go back and try again!',bad:'DISGUSTING! Get out of my lair!'}[verdict];
+  const fmt=n=>`<span class="${n>0?'pos':n<0?'neg':''}">${n>0?'+':''}${n}</span>`;
+  el.querySelector('.cbody').innerHTML=`<div class="big">${verdict==='win'?'Victory!':verdict==='mid'?'Not quite':'Disaster'}</div><div class="q">“${msg}”</div><table class="sum">${rows.map(r=>`<tr><td>${r[0]}</td><td>${fmt(r[1])}</td></tr>`).join('')}<tr class="tot"><td>Total (need ${WIN}+)</td><td>${sum}</td></tr></table>`;
+  setArt(el,verdict==='win'?'happy':verdict==='mid'?'hungry':'disgust');
+  el.querySelector('.cfoot').innerHTML=btn('Continue','go','main');
+  await new Promise(r=>{const g=el.querySelector('.cfoot .btn');g.focus();g.onclick=r;});
+  chosen.forEach(id=>{const k=t.inv.indexOf(id);if(k>=0)t.inv.splice(k,1);});
+  if(verdict==='win'){S.over=true;S.winner=t.id;log(`<b>${esc(t.name)}</b> fed Grammarino and escaped!`);}
+  else{
+    const n=verdict==='mid'?4:9;
+    t.layer=2;t.pos=S.layers[2].n;moveBack(t,n);
+    log(`<b>${esc(t.name)}</b> was thrown back ${n} tiles by Grammarino (score ${sum}).`);
+  }
+}
+
+/* ============ turns ============ */
+function waitBtn(sel){return new Promise(r=>{$(sel).onclick=r;$(sel).focus({preventScroll:true});});}
+async function playTurn(){
+  const t=S.teams[S.cur];
+  renderAll();focusTeam(t);
+  if(t.skip>0){
+    t.skip--;
+    $('#turn').innerHTML=`<h3>ROUND ${S.round}</h3><div class="who">${pawnHTML(t)}${esc(t.name)}</div><div class="meta"><span>Frozen in the Ice Prison.</span></div>`;
+    await ask(nband('❄ Frozen','#9fd8ff',t),`<div class="big">${esc(t.name)} is frozen</div><div class="hint">Skip this turn.${t.skip?` ${t.skip} more turn${t.skip>1?'s':''} to go.`:' You are free next turn!'}</div>`,[['Next team','go','main']]);
+    log(`<b>${esc(t.name)}</b> skipped a turn (frozen).`);
+    closeCard();return;
+  }
+  const tile=S.layers[t.layer].tiles[t.pos];
+  const type='gvusa'.includes(tile.t)?tile.t:pick(['g','v','u','s','a']);
+  const under=isUnderdog(t);
+  renderTurn(t,type,under,tile);
+  await waitBtn('#drawBtn');
+  const level=t.layer;
+  const res=(type==='s'||type==='a')?await judgeChallenge(type,t,level):await mcChallenge(type,t,level);
+  if(res==='none'){
+    log(`<b>${esc(t.name)}</b> failed a ${TYPES[type].name} card and stays put.`);
+    await ask(nband('No move','#ff8f8f',t),`<div class="big">Stay here</div><div class="hint">Next turn you will get a new card. Listen to the others and learn!</div>`,[['Next team','go','main']]);
+    closeCard();return;
+  }
+  const {best,steps}=await rollDice(t,under,res);
+  let go=steps;
+  if(t.double){go*=2;t.double=false;}
+  closeCard();
+  log(`<b>${esc(t.name)}</b> answered ${res==='half'?'almost right':'right'} and moves ${go}.`);
+  await goForward(t,go,0);
+  if(!S.over&&best===6&&res==='full'){
+    await ask(nband('✦ Lucky six','#ebd48c',t),`<div class="big">You rolled a 6!</div><div class="hint">The dice bring a bonus basket.</div>`,[['Open it','go','main']]);
+    await basket(t,'Lucky six basket');
+  }
+  closeCard();
+}
+async function loop(){
+  while(!S.over){
+    await playTurn();
+    if(S.over)break;
+    if(S.extra){S.extra=false;}
+    else{S.cur=(S.cur+1)%S.teams.length;if(S.cur===0)S.round++;}
+    save();
+  }
+  renderAll();
+  const rank=S.teams.slice().sort((a,b)=>(b.id===S.winner)-(a.id===S.winner)||progress(b)-progress(a));
+  const w=S.teams[S.winner];
+  await ask(nband('♛ The quest is over','#ebd48c',undefined,'happy'),`<div class="big">${esc(w.name)} wins!</div><div class="q">Grammarino smiles, burps, and lets you leave the dungeon.</div><table class="sum">${rank.map((x,i)=>`<tr><td>${i+1}. ${esc(x.name)}</td><td>${x.id===S.winner?'Escaped':LAYERS[x.layer].name}</td></tr>`).join('')}</table>`,[['New game','new','main']]);
+  S=null;closeCard();showSetup();
+}
+
+/* ============ rendering ============ */
+function pawnHTML(t,extra){return `<span class="pawn ${extra||''}" style="--c:${t.color}" title="${esc(t.name)}">${t.id+1}</span>`;}
+function renderBoard(){
+  const cur=S.teams[S.cur];
+  const B=$('#board');
+  if(!B.querySelector('.layer')){
+    B.innerHTML=S.layers.map((ly,L)=>{const M=LAYERS[L];return `<section class="layer" data-l="${L}"><div class="banner">${SCENES[L]()}<div class="btxt"><h2><span class="lvl">${M.lvl}</span>${M.name}</h2><span>${M.sub}</span></div></div><div class="grid"></div></section>`;}).join('')+`<div class="legend"></div>`;
+  }
+  S.layers.forEach((ly,L)=>{
+    const cols=8,cells=[];
+    for(let i=0;i<=ly.n;i++){
+      const row=Math.floor(i/cols),c=i%cols,col=row%2===0?c:cols-1-c;
+      const style=`grid-row:${row+1};grid-column:${col+1}`;
+      if(i===ly.n){cells.push(`<div class="tile gate" style="${style}" title="Exit">${L===2?'♛ lair':'down ↓'}</div>`);continue;}
+      const tl=ly.tiles[i];
+      const meta=TYPES[tl.t]||SPECIAL[tl.t];
+      const here=S.teams.filter(x=>x.layer===L&&x.pos===i);
+      const isCur=cur.layer===L&&cur.pos===i;
+      cells.push(`<div class="tile ${isCur?'cur':''} k${tl.t}" style="${style};--c:${meta.color}" title="${esc(tl.t==='T'?TRAPS[tl.k].name:meta.name)}"><span class="no">${i+1}</span>${meta.glyph}<div class="pawns">${here.map(x=>pawnHTML(x,x===cur?'on':'')).join('')}</div></div>`);
+    }
+    B.querySelector(`.layer[data-l="${L}"] .grid`).innerHTML=cells.join('');
+  });
+  B.querySelector('.legend').innerHTML=Object.entries(TYPES).map(([k,v])=>`<span><i style="color:${v.color}">${v.glyph}</i>${v.name}</span>`).join('')+Object.entries(SPECIAL).filter(([k])=>k!=='S').map(([k,v])=>`<span><i style="color:${v.color}">${v.glyph}</i>${v.name.split(':')[0]}</span>`).join('');
+}
+function renderTeams(){
+  $('#teams').innerHTML=S.teams.map(t=>`<div class="trow ${t===S.teams[S.cur]?'cur':''}">${pawnHTML(t)}<span class="nm2">${esc(t.name)}</span><span class="inv" title="Ingredients">${t.inv.map(id=>ingById(id).em).join('')||'<span class="st">no food</span>'}</span><span class="st">L${t.layer+1}·${t.pos+1}${t.skip?` ❄${t.skip}`:''}${t.shield?' ✦':''}${t.double?' ×2':''}</span></div>`).join('');
+}
+function renderLog(){$('#log ol').innerHTML=S.log.slice(-7).reverse().map(l=>`<li>${l}</li>`).join('');}
+function renderTurn(t,type,under,tile){
+  const ty=TYPES[type];
+  $('#turn').innerHTML=`<h3>ROUND ${S.round}</h3><div class="who">${pawnHTML(t)}${esc(t.name)}</div><div class="meta"><span>You stand on: <b>${tile&&SPECIAL[tile.t]?SPECIAL[tile.t].name.split(':')[0]:ty.name+' tile'}</b></span><span>Your card: <b style="color:${ty.color}">${ty.glyph} ${ty.name}</b> · <b>${LAYERS[t.layer].lvl}</b></span><span>${ty.how}</span>${under?'<span><span class="badge">Underdog: you roll 2 dice</span></span>':''}${t.shield?'<span><span class="badge">Shield ready</span></span>':''}${t.double?'<span><span class="badge">Next move ×2</span></span>':''}</div><button class="btn main" id="drawBtn">Draw a card</button>`;
+}
+function renderAll(){
+  renderBoard();renderTeams();renderLog();
+  if(!$('#drawBtn')||overlay.hidden===false){/* turn panel stays until next renderTurn */}
+}
+function focusTeam(t){
+  const el=document.querySelector(`.layer[data-l="${t.layer}"]`);
+  if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+/* ============ setup & rules ============ */
+function renderSetup(){
+  const n=setupNames.length;
+  $('#setup').innerHTML=`
+  <div class="hero"><div class="herobg">${sceneHero()}</div><div class="herotxt"><h1>Feed the dragon.<br><em>Mind your grammar.</em></h1><p>Cross a moonlit meadow, survive a frozen dungeon and cook a pizza for Grammarino. He only eats good English, and he has opinions about toppings.</p></div></div>
+  <div class="setbox"><h2>How many teams?</h2>
+    <div class="stepper"><button class="btn" id="minus" aria-label="Fewer teams">−</button><b>${n}</b><button class="btn" id="plus" aria-label="More teams">+</button><span class="hint">2 to 10. More than 10 players? One pawn is one team.</span></div>
+    <div class="names">${setupNames.map((x,i)=>`<label class="nm">${pawnHTML({id:i,color:COLORS[i],name:x})}<input id="nm${i}" value="${esc(x)}" maxlength="14" aria-label="Team ${i+1} name"></label>`).join('')}</div></div>
+  <div class="setbox"><h2>How long is the road?</h2>
+    <div class="lens">${[['short','Short','12 + 12 + 6 tiles · about 12 turns each'],['normal','Normal','18 + 18 + 8 tiles · about 18 turns each'],['long','Long','24 + 24 + 10 tiles · about 24 turns each']].map(l=>`<button class="len" data-len="${l[0]}" aria-pressed="${setupLen===l[0]}"><b>${l[1]}</b><span>${l[2]}</span></button>`).join('')}</div>
+    <div><button class="btn main" id="startBtn" style="padding:14px 30px;font-size:18px">Start the quest</button></div></div>`;
+  const keep=()=>setupNames=setupNames.map((x,i)=>{const e=$('#nm'+i);return e?(e.value.trim()||'Team '+(i+1)):x;});
+  $('#plus').onclick=()=>{keep();if(setupNames.length<10){setupNames.push('Team '+(setupNames.length+1));renderSetup();}};
+  $('#minus').onclick=()=>{keep();if(setupNames.length>2){setupNames.pop();renderSetup();}};
+  document.querySelectorAll('.len').forEach(b=>b.onclick=()=>{keep();setupLen=b.dataset.len;renderSetup();});
+  $('#startBtn').onclick=()=>{keep();newGame(setupNames,setupLen);beginGame();};
+}
+function showSetup(){$('#game').hidden=true;$('#setup').hidden=false;$('#restartBtn').hidden=true;renderSetup();window.scrollTo(0,0);}
+function beginGame(){
+  $('#setup').hidden=true;$('#game').hidden=false;$('#restartBtn').hidden=false;
+  window.scrollTo(0,0);renderAll();loop();
+}
+function save(){}
+const RULES=`<ol class="rules">
+<li><b>Teams take turns.</b> Each team has a pawn. You draw a card that matches the tile you stand on.</li>
+<li><b>Answer the card.</b> Quiz cards check themselves. Speaking and acting cards are judged by the other teams.</li>
+<li><b>Right answer:</b> roll the die and move. <b>Almost:</b> half the roll. <b>Wrong:</b> stay.</li>
+<li><b>Special tiles.</b> ❖ Basket: take 1 of 2 ingredients. ✧ Fate: a surprise. ◎ Frozen Gate: a big shortcut into the dungeon, but you skip 2 turns. ☠ Trap: answer to disarm it, or pay the price.</li>
+<li><b>Underdog bonus.</b> Teams far behind roll two dice and keep the best.</li>
+<li><b>Three layers.</b> Meadow (A2), Dungeon (B1, many traps), Lair (B2).</li>
+<li><b>The dragon.</b> Reach the end of the Lair. Grammarino shows what he craves today. Choose up to 5 ingredients, describe your pizza in English and roll for luck. Score ${WIN} or more and you win. Otherwise he throws you back.</li>
+<li><b>Ingredients are risky.</b> Rotten fish and old socks are worth negative points. Choose carefully.</li></ol>`;
+$('#rulesBtn').onclick=()=>{
+  const was=!overlay.hidden;if(was)return;
+  ask(nband('How to play','#ebd48c'),`<h2 class="big">The rules</h2>${rules()}`,[['Got it','go','main']],'wide').then(closeCard);
+};
+function rules(){return RULES;}
+$('#restartBtn').onclick=()=>{
+  if(!overlay.hidden)return;
+  ask(nband('New game?','#ff8f8f'),`<div class="big">Start over?</div><div class="hint">The current game will be lost.</div>`,[['Keep playing','no','main'],['New game','yes']]).then(v=>{closeCard();if(v==='yes'){location.reload();}});
+};
+
+showSetup();
+</script>
+</body>
+</html>
